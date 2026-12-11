@@ -80,7 +80,7 @@ main>article #ampSettings .optionalCard{margin:5px 0;}
 <li><b>Set the conditions and scales.</b> Enter Vessel Speed and Shot Interval and adjust the display axes.</li>
 <li><b>Bearing/Time.</b> Select a pattern, then adjust the five orange control points, duration and bearing spread.</li>
 <li><b>Amplitude/Time (optional).</b> Match the pattern and click amplitude limits; set the background and timing manually if needed.</li>
-<li><b>Map.</b> Enter the equipment laybacks, approximate range from the hydrophones and mitigation zone diameters, if known.</li>
+<li><b>Map.</b> Enter the equipment laybacks, approximate range from the hydrophones and mitigation zone radii, if known.</li>
 <li><b>Report.</b> Review the generated detection summary. Compare it with PAMGuard and copy it into the PAM report after verification.</li>
 </ol>
 <h3>Bearing/Time</h3>
@@ -116,7 +116,7 @@ main>article #ampSettings .optionalCard{margin:5px 0;}
 <div class="optionalCard"><b>Example map</b><svg aria-label="Example tracks and envelope" role="img" style="width:100%;max-height:210px" viewbox="0 0 480 175"><rect fill="#f2f7fa" height="175" rx="6" width="480"></rect><circle cx="337" cy="87" fill="none" r="74" stroke="#bd403b"></circle><path d="M28 87H454" stroke="#8799a6" stroke-dasharray="5 4"></path><g fill="#278ab9" fill-opacity=".18"><path d="M75 64Q220 -34 405 44Q240 73 75 64Z"></path><path d="M75 110Q220 208 405 130Q240 101 75 110Z"></path></g><g fill="none" stroke-dasharray="6 4" stroke-width="2"><path d="M75 64Q220 -34 405 44M75 110Q220 208 405 130" stroke="#438b75"></path><path d="M75 64Q240 73 405 44M75 110Q240 101 405 130" stroke="#b57a23"></path><path d="M75 64Q220 8 405 44M75 110Q220 166 405 130" stroke="#126b91" stroke-width="3"></path></g><g fill="#126b91"><path d="M242 29l-9 -4v8Z M242 145l-9 -4v8Z"></path></g><g fill="#438b75"><path d="M255 10l-8 -4v8Z M255 164l-8 -4v8Z"></path></g><g fill="#b57a23"><path d="M260 58l-8 -3v7Z M260 116l-8 -3v7Z"></path></g><path d="M33 87l12 -8h18v16H45Z" fill="#8799a6"></path><rect fill="#2185b5" height="10" rx="5" width="24" x="218" y="82"></rect><rect fill="#d49436" height="12" width="12" x="331" y="81"></rect></svg><small>Illustration only; not to scale.</small></div>
 
 <h3>Mitigation Zones</h3>
-<p>Enter mitigation zone diameters as specified for the project. When the tow geometry and initial range are known, the approximate range from the airguns applies only to the start of the click train, not the entire track. If range is unknown, zones are illustrative on the preview and hidden on the expanded map. Large zones may extend beyond the preview.</p>
+<p>Enter mitigation zone radii as specified for the project (measured from the airgun array centre in this model). When the tow geometry and initial range are known, the approximate range from the airguns applies only to the start of the click train, not the entire track. Mitigation zones are shown on both maps only when an approximate initial range is entered and the tow geometry is known. Large zones may extend beyond the preview.</p>
 <h3 id="helpMath">Calculation principles</h3>
 <p><b>Shot Spacing:</b> Vessel speed × shot interval; 1 kn = 1852/3600 m/s. With the x-axis pointing astern, the bearing vector is (−cos θ, ±sin θ).</p>
 <p><b>Automatic range estimation.</b> For a stationary source and straight-line towing, p(t) = (x₀ + v·(t−t₀), y₀). The source position is fitted to the bearings by least squares. Initial range r₀ = √(x₀² + y₀²). This estimate is independent of the operator-entered range. No estimate is given when there is no movement, the bearing is constant, the bearing moves towards the bow, or the angular fit fails the 8° limit.</p>
@@ -154,8 +154,8 @@ $('rangeControls').innerHTML='<h2>Animal range from hydrophones</h2>'+select('ra
 $('rangeControls').insertAdjacentHTML('beforeend','<div class="optionalCard" id="distanceReadouts"><div>Operator-entered initial range <b id="operatorRange"></b></div><div>Initial range estimated assuming a stationary source <b id="modelRange"></b></div></div>');
 $('mirrorControl').insertAdjacentHTML('afterend','<div id="trajectoryControl" class="optionalCard"></div>');$('trajectoryControl').innerHTML=check('showTrajectory','Show relative movement tracks',true)+'';$('mapZoom').innerHTML='<h2>Map scale</h2>'+slider('mapZoomValue','Zoom',.1,600,.1,100,'%')+'<div id="zoomActions"><button id="zoomZones" type="button">Fit entire view</button></div>';
 const zoneColors=['#bd403b','#bf831b','#288d82'];
-function number(id,label,val){S[id]=defaults[id]=val;return `<input id="${id}" type="number" min="1" max="100000" step="any" value="${val}" aria-label="${label}" title="Diameter in metres">`}
-$('zones').innerHTML='<h2>Mitigation zones</h2><small>Diameter (m) · check project requirements</small>'+[500,1500,3000].map((d,i)=>`<div class="zoneRow">${check('z'+i,`<span style="color:${zoneColors[i]}">Zone ${i+1}</span>`,i===0)}${number('zd'+i,'Zone diameter '+(i+1)+' (m)',d)}</div>`).join('');
+function number(id,label,val){S[id]=defaults[id]=val;return `<input id="${id}" type="number" min="1" max="100000" step="any" value="${val}" aria-label="${label}" title="Radius in metres">`}
+$('zones').innerHTML='<h2>Mitigation zones</h2><small>Radius (m) · check project requirements</small>'+[500,1500,3000].map((d,i)=>`<div class="zoneRow">${check('z'+i,`<span style="color:${zoneColors[i]}">Zone ${i+1}</span>`,i===0)}${number('zd'+i,'Zone radius '+(i+1)+' (m)',d)}</div>`).join('');
 const STEADY_BEARING_SPAN=5;
 // Conservative screening level, NOT a species-specific biological maximum.
 const SCREEN_SPEED=20;
@@ -325,7 +325,7 @@ function durationText(d){return d<1?Number((d*1000).toFixed(4)).toLocaleString('
 function initialAngularEnvelope(){return [clamp(b[0]-S.bs,0,180),clamp(b[0]+S.bs,0,180)]}
 function rangeEnvelope(){if(S.rangeMode==='unknown'||!S.geoOn)return null;const [a,b]=initialAngularEnvelope(),rs=[S.r0,S.r0],d=S.array-S.source,vals=[];for(const angle of [a,b]){const c=Math.cos(angle*Math.PI/180),sn=Math.sin(angle*Math.PI/180);for(const r of [rs[0],rs[1],clamp(d*c,...rs)])vals.push(Math.hypot(d-r*c,r*sn));}return {lo:Math.min(...vals),hi:Math.max(...vals),rs,angles:[a,b]};}
 function visibleZones(){return S.geoOn&&S.rangeMode!=='unknown'?activeZones():[]}
-function activeZones(){return zoneColors.map((color,i)=>({i,color,d:S['zd'+i],on:S['z'+i]})).filter(z=>z.on&&Number.isFinite(z.d)&&z.d>=1&&z.d<=100000)}
+function activeZones(){return zoneColors.map((color,i)=>({i,color,r:S['zd'+i],on:S['z'+i]})).filter(z=>z.on&&Number.isFinite(z.r)&&z.r>=1&&z.r<=100000)}
 let mapPan={x:0,y:0},mapOverview=true,mapFit='all';
 // Both map sizes consume the same cached calculation; only camera and subset differ.
 function viewScenario(large){return scenario();}
@@ -336,7 +336,7 @@ function previewModels(v){const ms=v.models||[];if(ms.length<=3)return ms;
  const rest=ms.slice(1).map((m,i)=>({m,i,r:radius(m)})).sort((a,b)=>(a.r>2*mainR)-(b.r>2*mainR)||a.i-b.i);
  return [ms[0],...rest.slice(0,2).map(x=>x.m)];}
 function mapModels(v,large){return large?v.models||[]:previewModels(v);}
-function mapZones(large){return large?visibleZones():S.geoOn?activeZones():[];}
+function mapZones(large){return visibleZones();}
 function scenarioColor(m,i){return m.flag?'#b43828':i===0?(m.quality==='approx'?'#a36b20':'#126b91'):['#438b75','#b57a23','#7654a1','#397c9b','#a55e83','#737b39','#596878'][(i-1)%7];}
 function mapLayout(svg=$('zoneMap'),detail=false){
  const rect=svg.getBoundingClientRect(),w=Math.max(240,rect.width||420),h=Math.max(170,rect.height||350),large=$('mapDialog').open&&!detail,geo=S.geoOn;
@@ -345,7 +345,7 @@ function mapLayout(svg=$('zoneMap'),detail=false){
  const zones=mapZones(large),travel=large&&geo?S.speed*1852/3600*v.dt:0;
  let left=Math.min(0,source,array),right=Math.max(0,source,array,travel),hy=1,schematicFactor=null,local=false;
  const extend=q=>{left=Math.min(left,array+q[0]);right=Math.max(right,array+q[0]);hy=Math.max(hy,Math.abs(q[1]));};
- if(large)for(const z of zones){left=Math.min(left,source-z.d/2);right=Math.max(right,source+z.d/2);hy=Math.max(hy,z.d/2);}
+ if(large)for(const z of zones){left=Math.min(left,source-z.r);right=Math.max(right,source+z.r);hy=Math.max(hy,z.r);}
  if(r!==null){const [a,z]=initialAngularEnvelope();for(const angle of [a,z,clamp(90,a,z)])extend(relativePosition(angle,r));for(const q of pts)extend(q);if(large){left=Math.min(left,array-r);right=Math.max(right,array+r);hy=Math.max(hy,r);}}
  else { // Common illustrative conversion for both cameras; not an animal range.
   const span=Math.max(100,extent*.6),referencePts=previewModels(v).flatMap(m=>m.ps),maxR=Math.max(1e-9,...referencePts.map(q=>Math.hypot(...q)));
@@ -361,12 +361,12 @@ function mapLayout(svg=$('zoneMap'),detail=false){
  return {w,h,large,geo,source,array,base,scale,center,cy,X,local,schematicFactor,schematicPreview};
 }
 function drawMap(svg,detail=false){
- const valid=mapZones($('mapDialog').open&&!detail);zoneColors.forEach((_,i)=>{let f=$('zd'+i),d=S['zd'+i];f.disabled=!S['z'+i];f.setCustomValidity(Number.isFinite(d)&&d>=1&&d<=100000?'':'Enter a diameter of 1–100,000 m')});
+ const valid=mapZones($('mapDialog').open&&!detail);zoneColors.forEach((_,i)=>{let f=$('zd'+i),d=S['zd'+i];f.disabled=!S['z'+i];f.setCustomValidity(Number.isFinite(d)&&d>=1&&d<=100000?'':'Enter a radius of 1–100,000 m')});
  const {w,h,large,geo,source,array,scale,cy,X,local,schematicFactor,schematicPreview}=mapLayout(svg,detail),cx=X(source),stern=X(0),pam=X(array),fs=large?17:11;
  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('data-geometry',geo?'known':'schematic');svg.setAttribute('data-scale',scale);svg.setAttribute('data-local',local?'true':'false');svg.setAttribute('data-source-x',cx);svg.setAttribute('data-pam-x',pam);
  const label=(x,y,t,c='#334c5d',size=fs,anchor='middle')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${c}" font-size="${size}" paint-order="stroke" stroke="#f7fafc" stroke-width="3" stroke-linejoin="round">${t}</text>`;
  const clipId=detail?'detailClip':'mapClip',crowded=!detail&&Math.min(Math.abs(stern-pam),Math.abs(stern-cx),Math.abs(pam-cx))<(large?65:32);let htm=`<defs><clipPath id="${clipId}"><rect width="${w}" height="${h}" rx="6"/></clipPath></defs><rect width="${w}" height="${h}" rx="6" fill="#f7fafc"/><g clip-path="url(#${clipId})" font-family="system-ui,sans-serif">`;
- valid.slice().sort((a,b)=>b.d-a.d).forEach(z=>{htm+=`<circle data-zone="${z.i+1}" cx="${cx}" cy="${cy}" r="${z.d/2*scale}" fill="${z.color}" fill-opacity=".026" stroke="${z.color}" stroke-width="${large?1.8:1.3}" stroke-dasharray="${['none','7 4','2 4'][z.i]}"/>`});
+ valid.slice().sort((a,b)=>b.r-a.r).forEach(z=>{htm+=`<circle data-zone="${z.i+1}" cx="${cx}" cy="${cy}" r="${z.r*scale}" fill="${z.color}" fill-opacity=".026" stroke="${z.color}" stroke-width="${large?1.8:1.3}" stroke-dasharray="${['none','7 4','2 4'][z.i]}"/>`});
  htm+=`<line x1="${Math.min(stern,cx,pam)}" y1="${cy}" x2="${Math.max(stern,cx,pam)}" y2="${cy}" stroke="#8396a4" stroke-dasharray="4 4"/>`;
  // Nominal positions and illustrative path are deliberately different visual layers.
  const v=viewScenario(large),known=v.effectiveRange!==null,metric=S.rangeMode==='one'&&geo&&!schematicPreview,rad=large?(known?Math.min(150,h*.28):Math.max(100,Math.max(source,array,1)*.6))* (known?(mapOverview?1:S.mapZoomValue/100):scale):Math.min(62,h*.25),p=(angle,r=rad,side=1)=>[pam-r*Math.cos(angle*Math.PI/180),cy+side*r*Math.sin(angle*Math.PI/180)];
@@ -396,7 +396,7 @@ function drawMap(svg,detail=false){
     for(const [q,fill] of [[pts[0],'white'],[pts.at(-1),col]])htm+=`<circle cx="${q[0]}" cy="${q[1]}" r="${large?(j?3:5):(j?2:3.4)}" fill="${fill}" stroke="${col}" stroke-width="1.3"/>`;
    }
   }
-  bearingText=schematicPreview?'Tracks not to scale · illustrative zones':!large&&v.rangeSource==='model'?'Modelled scale · illustrative zones':'Possible relative movement tracks';
+  bearingText=schematicPreview?'Tracks not to scale · zones hidden':!large&&v.rangeSource==='model'?'Modelled scale · zones hidden':'Possible relative movement tracks';
  }else{
   // No artificial circle when the trajectory layer is off. Rays mark five bearings, not measured positions.
   const rayR=known&&!schematicPreview?outer:rad;
@@ -404,7 +404,7 @@ function drawMap(svg,detail=false){
    htm+=`<path data-bearing-ray="${i}" d="M${pam} ${cy} L${q.join(' ')}" stroke="#2185b5" stroke-width="${i===0||i===4?1.8:1.2}" stroke-dasharray="4 4"/>`;
    if(known&&!schematicPreview&&i===0){htm+=`<circle data-nominal-range="true" cx="${q[0]}" cy="${q[1]}" r="3" fill="white" stroke="#526779"/>`;}
   }}
-  bearingText=known&&!schematicPreview?'Bearings and '+(v.rangeSource==='model'?(large?'modelled initial range':'modelled initial range · illustrative zones'):'initial range'):(schematicPreview?'Bearings not to scale · illustrative zones':'Bearings · not to scale');
+  bearingText=known&&!schematicPreview?'Bearings and '+(v.rangeSource==='model'?(large?'modelled initial range':'modelled initial range · zones hidden'):'initial range'):(schematicPreview?'Bearings not to scale · zones hidden':'Bearings · not to scale');
  }
  // Equipment symbols retain pixel size. Stagger labels into separate lanes.
  const factor=large?1.55:.85; if(crowded){for(let [x,c,t] of [[stern,"#526779","vessel"],[pam,"#2185b5","hydrophones"],[cx,"#d49436","airguns"]])htm+=`<circle data-equipment="${t}" cx="${x}" cy="${cy}" r="3" fill="${c}" stroke="white" stroke-width=".8"/>`;htm+=`<g data-vessel-mini="true" transform="translate(${stern} ${cy})"><path d="M-12 0L-7 -5H0V5H-7Z" fill="#8296a8" stroke="#526779" stroke-width=".8"/></g>`;}else{
@@ -412,9 +412,9 @@ function drawMap(svg,detail=false){
  let labels=[{x:stern,t:'Vessel',c:'#526779'},{x:cx,t:'Airguns',c:'#9b5d12'},{x:pam,t:'Hydrophones',c:'#176e99'}],used=[];
  labels.sort((a,b)=>a.x-b.x).forEach(o=>{if(o.x<0||o.x>w)return;let half=o.t.length*fs*.30+5,lx=clamp(o.x,half+4,w-half-4),lane=0;while(used.some(u=>u.lane===lane&&Math.abs(u.x-lx)<u.half+half+5))lane++;used.push({lane,x:lx,half});let y=cy-(large?27:19)-lane*(fs+9);htm+=`<path d="M${o.x} ${cy-8} L${lx} ${y+5}" stroke="${o.c}" stroke-width="1" fill="none"/>`+label(lx,y,o.t,o.c);});
  }
- if(!detail){let usedY=[];valid.slice().sort((a,b)=>b.d-a.d).forEach(z=>{let yy=cy-z.d/2*scale;if(yy>fs*2+12&&cx>(large?85:55)&&cx<w-(large?85:55)&&z.d/2*scale>25&&!usedY.some(y=>Math.abs(y-yy)<fs+7)){htm+=label(cx,yy-5,`Z${z.i+1} · Ø ${z.d} m`,z.color,fs-2);usedY.push(yy)}});}
+ if(!detail){let usedY=[];valid.slice().sort((a,b)=>b.r-a.r).forEach(z=>{let yy=cy-z.r*scale;if(yy>fs*2+12&&cx>(large?85:55)&&cx<w-(large?85:55)&&z.r*scale>25&&!usedY.some(y=>Math.abs(y-yy)<fs+7)){htm+=label(cx,yy-5,`Z${z.i+1} · radius ${z.r} m`,z.color,fs-2);usedY.push(yy)}});}
  if(large&&geo&&v.dt>0){const travel=S.speed*1852/3600*v.dt,x0=X(travel),x1=stern,y=cy+Math.min(44,h*.12);if(travel>0&&Math.abs(x0-x1)>2){htm+=`<g data-vessel-travel="${travel}"><path d="M${x0} ${y-5}v10 M${x0} ${y}H${x1} M${x1+6} ${y-4}L${x1} ${y}L${x1+6} ${y+4}" stroke="#627687" stroke-width="1.3" fill="none"/>`+label(clamp((x0+x1)/2,100,w-100),y+18,`Vessel displacement: ${travel.toLocaleString('en-GB',{maximumSignificantDigits:4})} m`,'#526779',fs-2)+`</g>`;}}
- const off=valid.filter(z=>cx-z.d/2*scale<0||cx+z.d/2*scale>w||cy-z.d/2*scale<0||cy+z.d/2*scale>h);
+ const off=valid.filter(z=>cx-z.r*scale<0||cx+z.r*scale>w||cy-z.r*scale<0||cy+z.r*scale>h);
  htm+=label(9,fs+5,'← 0° Bow','#334c5d',fs,'start')+label(w-9,fs+5,'180° Stern →','#334c5d',fs,'end');
  if(!metric&&large&&v.rangeSource!=='model'){const warnSize=large?19:11;htm+=`<rect x="0" y="${fs+12}" width="${w}" height="${warnSize*2.8}" fill="#fff5f3" fill-opacity=".96"/>`+label(w/2,fs+12+warnSize,(!known?'SCHEMATIC – NOT TO SCALE':'TOW GEOMETRY UNKNOWN'),'#ba2924',warnSize)+label(w/2,fs+14+warnSize*2.1,'Mitigation zones cannot be assessed','#ba2924',warnSize-1);}
  htm+=label(w/2,h-26,(local?'Local view · ':'')+bearingText,v.flag?'#b43828':v.quality==='approx'?'#a36b20':'#176e99',fs-1);if(large&&v.rangeSource==='model')htm+=label(w/2,h-9,'Scale based on modelled range · zones hidden','#526779',fs-2);
@@ -440,7 +440,7 @@ function zoneMap(){
  }else{
  $('scenarioLegend').innerHTML='';
  }
- $('modalExplanation').innerHTML=`<h2>How to read the map</h2><p>Changing the view does not change the tracks or calculations. Items outside the view may be clipped; select Fit entire view to see them.</p>${on?'<p><b>Lines:</b> examples of movement relative to the hydrophones. The thicker line marks the main example. The number of tracks depends on bearing fit and, when range is available, the modelled animal speed.</p>'+(m.some(q=>q.stationary)?'<p><b>Pass:</b> the vessel moves past a stationary source.</p>':'')+(m.some(q=>q.flag)?'<div style="color:#b43828"><p><b>Red track – modelled animal speed exceeds ' + SCREEN_SPEED + ' m/s.</b></p>'+m.map((q,i)=>q.flag?`<p><b>${i+1}. ${scenarioText(q)}</b>: animal speed: ${speedText(Math.max(q.speed,q.quarterSpeed))}.</p>`:'').join('')+'<p>At this range and duration, the model implies a high animal speed after accounting for hydrophone movement at vessel speed. This is a model warning, not a speed measurement. If no model passes the speed check, only one red example is shown.</p></div>':'')+(m.filter(q=>!q.stationary||q.ok).length>1?'<p><b>Envelope:</b> area between all accepted tracks.</p>':'')+'<p><b>Arrows:</b> sequence of relative positions.</p>':'<p>Lines indicate bearing directions. The circle on the first bearing marks the initial range, either entered or modelled. Other lines indicate directions only.</p>'}<p><b>Mirroring:</b> the side of the array is unknown.</p><p>Tracks are illustrative; they do not confirm localisation or entry into a mitigation zone.</p>${v.rangeSource==='unknown'?'<p><b>No animal range scale.</b></p>':v.rangeSource==='model'?'<p><b>Scale based on the initial range estimate assuming a stationary source.</b> Zones are hidden.</p>':''}`;
+ $('modalExplanation').innerHTML=`<h2>How to read the map</h2><p>Changing the view does not change the tracks or calculations. Items outside the view may be clipped; select Fit entire view to see them.</p>${on?'<p><b>Lines:</b> examples of movement relative to the hydrophones. The thicker line marks the main example. The number of tracks depends on bearing fit and, when range is available, the modelled animal speed.</p>'+(m.some(q=>q.stationary)?'<p><b>Pass:</b> the vessel moves past a stationary source.</p>':'')+(m.some(q=>q.flag)?'<div style="color:#b43828"><p><b>Red track – modelled animal speed exceeds ' + SCREEN_SPEED + ' m/s.</b></p>'+m.map((q,i)=>q.flag?`<p><b>${i+1}. ${scenarioText(q)}</b>: animal speed: ${speedText(Math.max(q.speed,q.quarterSpeed))}.</p>`:'').join('')+'<p>At this range and duration, the model implies a high animal speed after accounting for hydrophone movement at vessel speed. This is a model warning, not a speed measurement. If no model passes the speed check, only one red example is shown.</p></div>':'')+(m.filter(q=>!q.stationary||q.ok).length>1?'<p><b>Envelope:</b> area between all accepted tracks.</p>':'')+'<p><b>Arrows:</b> sequence of relative positions.</p>':'<p>Lines indicate bearing directions. The circle on the first bearing marks the initial range, either entered or modelled. Other lines indicate directions only.</p>'}<p><b>Mirroring:</b> the side of the array is unknown.</p><p>Tracks are illustrative; they do not confirm localisation or entry into a mitigation zone.</p>${v.rangeSource==='unknown'?'<p><b>No animal range scale.</b> Zones are hidden.</p>':v.rangeSource==='model'?'<p><b>Scale based on the initial range estimate assuming a stationary source.</b> Zones are hidden.</p>':''}`;
 
 }
 function fitMap(which){mapFit=which;mapOverview=true;mapPan={x:0,y:0};set('mapZoomValue',100);schedule();}
@@ -521,7 +521,7 @@ const refs=k?amplitudeGuides():[];for(const p of refs){if(p.v<lo||p.v>hi)continu
 function handles(k){return (k?at:bt).map((t,i)=>({t,v:k?amplitudeAt(t):b[i],i}))}
 
 function shotDiagram(){if(!S.guns)return;let {g,w}=ctx('shots'),d=S.speed*(1852/3600)*S.shot;g.textAlign='center';line(g,18,30,w-18,30);for(let i=0;i<5;i++){let x=18+i*(w-36)/4;dot(g,x,30,4,'#df922d');text(g,(i*S.shot).toFixed(1)+'s',x,15);text(g,(i*d).toFixed(1)+'m',x,49)}}
-function zoneReport(){const zones=activeZones();if(!zones.length)return '';const e=rangeEnvelope();if(!e)return '<div class="reportSection"><strong>Mitigation zones – limitations</strong>Position relative to active zones cannot be assessed without horizontal range and tow geometry.</div>';const rows=zones.map(z=>{let r=z.d/2,eps=1e-7,txt=e.hi<r-eps?'approximately inside for all combinations considered':e.lo>r+eps?'approximately outside for all combinations considered':e.lo>=r-eps&&e.hi<=r+eps?'nominal combinations on the boundary':'possible positions on either side of the boundary';return `<div class="zoneResult"><b>Zone ${z.i+1} (Ø ${z.d} m)</b>: ${txt}.</div>`;}).join('');return `<div class="reportSection"><strong>Mitigation zones – detection start</strong>For the entered initial range and first bearing with its spread, the nominal range from the airguns at detection start is ${Math.round(e.lo)}–${Math.round(e.hi)} m. ${rows}This is an approximate assessment at the start of the click train only, not confirmation of presence within, entry into or exit from a zone. Follow project procedures.</div>`;}
+function zoneReport(){const zones=activeZones();if(!zones.length)return '';const e=rangeEnvelope();if(!e)return '<div class="reportSection"><strong>Mitigation zones – limitations</strong>Position relative to active zones cannot be assessed without horizontal range and tow geometry.</div>';const rows=zones.map(z=>{let r=z.r,eps=1e-7,txt=e.hi<r-eps?'approximately inside for all combinations considered':e.lo>r+eps?'approximately outside for all combinations considered':e.lo>=r-eps&&e.hi<=r+eps?'nominal combinations on the boundary':'possible positions on either side of the boundary';return `<div class="zoneResult"><b>Zone ${z.i+1} (radius ${z.r} m)</b>: ${txt}.</div>`;}).join('');return `<div class="reportSection"><strong>Mitigation zones – detection start</strong>For the entered initial range and first bearing with its spread, the nominal range from the airguns at detection start is ${Math.round(e.lo)}–${Math.round(e.hi)} m. ${rows}This is an approximate assessment at the start of the click train only, not confirmation of presence within, entry into or exit from a zone. Follow project procedures.</div>`;}
 function bearingSequence(){let vals=[b[0]],last=0;for(let i=1;i<b.length;i++){let sign=Math.sign(b[i]-b[i-1]);if(sign&&last&&sign!==last&&b[i-1]!==vals.at(-1))vals.push(b[i-1]);if(sign)last=sign;}if(b[4]!==vals.at(-1))vals.push(b[4]);return vals.map(v=>Math.round(v)+'°').join(' → ')}
 function paramRow(label,value){return `<div class="paramRow"><span>${label}</span><b>${value}</b></div>`}
 function ampReport(){
